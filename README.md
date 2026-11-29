@@ -88,6 +88,41 @@ result = audit_torch(mask_tensor, policy, backend="sdpa")
 
 The adapter accepts plain dense CPU boolean/float16/float32/float64 tensors. It does not mutate tensors, gradients, training flags or global hooks. Tensor subclasses and unsupported encodings are rejected.
 
+### Audit a real Transformers mask builder
+
+Install the optional integration (Transformers and its PyTorch builder dependency):
+
+```sh
+python -m pip install ".[transformers]"
+```
+
+Use a tokenizer directory and chat template already stored on disk. No model or tokenizer is downloaded, and importing AttnWitness does not import Transformers:
+
+```python
+from transformers import AutoTokenizer, PreTrainedConfig
+from attnwitness import Policy, Token
+from attnwitness.transformers_adapter import audit_transformers
+
+tokenizer = AutoTokenizer.from_pretrained("./local-tokenizer", local_files_only=True)
+config = PreTrainedConfig(attn_implementation="sdpa")  # or your local model.config
+messages = [[{"role": "user", "content": "hello world"}]]
+inputs = tokenizer.apply_chat_template(messages, return_dict=True, return_tensors="pt")
+policy = Policy([[Token(f"token-{i}", "chat", i)
+                  for i in range(inputs["input_ids"].shape[1])]])
+
+result = audit_transformers(
+    policy,
+    input_ids=inputs["input_ids"],
+    attention_mask=inputs["attention_mask"],
+    config=config,
+)
+print(result.to_dict())
+```
+
+The adapter runs `transformers.masking_utils.create_causal_mask` (or `create_bidirectional_mask` with `pattern="bidirectional"`) and feeds its actual dense output into the existing auditor. The returned `AuditResult` has the same findings, coverage and witness evidence as any other audit. Declare token IDs, positions, segments and padding validity independently to match your local tokenizer output; do not derive the expected contract from the builder.
+
+Alternatively, pass `tokenizer="./local-tokenizer"` plus `messages=` directly; local tokenizer directories are loaded with `local_files_only=True`, and `chat_template=` accepts a Jinja string or local `pathlib.Path`. Explicit `input_ids`, `attention_mask`, `position_ids` and `inputs_embeds` are also accepted instead of `messages`. `mask_builder=` injects a deterministic builder for tests without either optional dependency. A builder result of `None` is interpreted as implicit causal or bidirectional attention. Only dense CPU SDPA-compatible masks are supported; `BlockMask`, GPU tensors, cross-attention, KV-cache and non-square relations remain outside scope.
+
 ### Reduce a builder failure
 
 ```python
@@ -135,18 +170,19 @@ Default expanded-relation budget: 1,048,576 cells. Work runs in bounded tiles (`
 ## Tests and comparisons
 
 ```sh
-python -m pip install -e ".[torch]"
+python -m pip install -e ".[torch,transformers]"
 python -m unittest discover -s tests -v
+python scripts/check_docs.py
 python -m build
 ```
 
-Tests include hand-calculated relations, actual torch calls, missing-data and allocation-order regressions, HTML injection checks, file fingerprint binding, and temporary-copy mutations that must reach named behavioral assertions. No live source is modified by mutation tests.
+Tests include hand-calculated relations, actual torch calls, a NumPy-only fake Transformers builder, a real local-tokenizer/Transformers integration (skipped when the optional extra is unavailable), missing-data and allocation-order regressions, HTML injection checks, file fingerprint binding, public-demo byte consistency, and temporary-copy mutations that must reach named behavioral assertions. No live source is modified by mutation tests.
 
 PyTorch executes masks; Transformers and Attention Gym already provide powerful constructors and backend adapters. AttnWitness adds a separately declared relation, concrete evidence and bounded reduction. It does not claim to invent masking or replace a well-tested constructor. See [SDPA](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html), [Transformers mask handling](https://huggingface.co/docs/transformers/en/attention_interface), and [Attention Gym](https://meta-pytorch.org/attention-gym/masks/).
 
 ## License
 
-Original code: MIT. NumPy and optional PyTorch keep their own licenses. Dependency binaries, model weights and private training data are not bundled.
+Original code: MIT. NumPy, optional PyTorch and optional Transformers keep their own licenses. Dependency binaries, model weights and private training data are not bundled.
 
 ## Quickstart and support
 
@@ -174,7 +210,7 @@ Expected: The forbidden visible edge is reported as VIOLATION and exits 1.
 Evidence includes hand-calculated relations, actual CPU SDPA/MHA calls, missing-data and allocation-order regressions, HTML injection checks, file fingerprint binding, and temporary-copy mutations. Coverage is square CPU self-attention under the documented mask encodings, not model quality or whole-model causality.
 
 ### Support status
-Version 0.2.2 supports Python 3.10+ and NumPy 2+; the optional torch adapter requires an appropriate CPU torch build. This is experimental v0.2 and is not claimed to be on PyPI. Maintenance is best-effort with no SLA.
+Version 0.2.3 supports Python 3.10+ and NumPy 2+; the optional torch adapter requires an appropriate CPU torch build, and the optional Transformers adapter requires the `transformers` extra. This is experimental v0.2 and is not claimed to be on PyPI. Maintenance is best-effort with no SLA.
 
 ### Limitations
 KV-cache, cross-attention, NestedTensor, GPU kernels, causal hints, and tensor subclasses are outside scope. The default expanded-relation budget is 1,048,576 cells; finding and preview caps do not cap the total violation count.

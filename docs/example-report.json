@@ -21,10 +21,15 @@
     "heads": 1,
     "length": 2,
     "total_cells": 4,
+    "checked_cells": 4,
     "constrained_cells": 4,
     "complete_relation_contract": true,
     "nonempty_queries": 2,
-    "unconstrained_cells": 0
+    "unconstrained_cells": 0,
+    "tile_size": 128,
+    "largest_tile_cells": 4,
+    "sampling": false,
+    "max_evidence": 16
   },
   "preview": {
     "batch": 0,
@@ -55,6 +60,55 @@
     ],
     "truncated": false
   },
+  "counts": {
+    "forbidden_edge": 1,
+    "missing_edge": 0,
+    "empty_query": 0
+  },
+  "evidence": [
+    {
+      "finding_index": 0,
+      "batch": 0,
+      "head": 0,
+      "query_indices": [
+        0,
+        1
+      ],
+      "key_indices": [
+        0,
+        1
+      ],
+      "query_ids": [
+        "first",
+        "second"
+      ],
+      "key_ids": [
+        "first",
+        "second"
+      ],
+      "expected": [
+        [
+          1,
+          -1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "visible": [
+        [
+          true,
+          true
+        ],
+        [
+          true,
+          true
+        ]
+      ]
+    }
+  ],
+  "evidence_truncated": false,
   "source": {
     "kind": "bundled synthetic example",
     "case": "float-mask"

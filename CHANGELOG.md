@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.2.3 — 2026-11-30
+
+- Audit real offline Transformers mask builders and derive implicit causal visibility from the actual builder configuration instead of the requested pattern name.
+
 ## Unreleased
 
 ## 0.2.2 — 2026-11-28
