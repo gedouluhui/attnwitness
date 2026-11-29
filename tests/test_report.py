@@ -1,7 +1,12 @@
+import json
+from pathlib import Path
 import unittest
 import numpy as np
 from attnwitness import Token, Policy, MatrixContract, audit
+from attnwitness.cli import demo
 from attnwitness.report import render_report
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def late_case():
@@ -13,6 +18,14 @@ def late_case():
 
 
 class ReportTests(unittest.TestCase):
+    def test_public_demo_matches_current_demo_and_renderer_byte_for_byte(self):
+        payload = demo('float-mask')
+        expected_json = (json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + '\n').encode('utf-8')
+        with self.subTest(artifact='docs/example-report.json'):
+            self.assertEqual((ROOT / 'docs' / 'example-report.json').read_bytes(), expected_json)
+        with self.subTest(artifact='docs/index.html'):
+            self.assertEqual((ROOT / 'docs' / 'index.html').read_bytes(), render_report(payload).encode('utf-8'))
+
     def test_untrusted_ids_cannot_become_html_or_script(self):
         name = '</script><img src=x onerror=alert(1)>'
         result = audit(np.ones((2, 2), dtype=bool), Policy([Token(name, 's', 0), Token('b', 's', 1)]))

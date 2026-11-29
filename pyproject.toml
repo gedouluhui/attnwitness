@@ -28,6 +28,7 @@ attnwitness = "attnwitness.cli:main"
 
 [project.optional-dependencies]
 torch = ["torch>=2.12"]
+transformers = ["transformers>=4.57", "torch>=2.12"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
