@@ -189,16 +189,22 @@ else:
 
     @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
     def test_default_real_causal_builder_explicitly_requests_causal_behavior(self):
+        from functools import wraps
         from unittest.mock import patch
         from transformers.masking_utils import create_causal_mask
         from attnwitness.transformers_adapter import audit_transformers
 
-        with patch('transformers.masking_utils.create_causal_mask', autospec=True,
-                   wraps=create_causal_mask) as builder:
+        calls = []
+        @wraps(create_causal_mask)
+        def tracked(*args, **kwargs):
+            calls.append(kwargs)
+            return create_causal_mask(*args, **kwargs)
+
+        with patch('transformers.masking_utils.create_causal_mask', tracked):
             result = audit_transformers(self.policy, input_ids=[[4, 5]])
 
         self.assertEqual(result.status, 'PASS')
-        self.assertTrue(getattr(builder.call_args.kwargs['config'], 'is_causal', False))
+        self.assertTrue(getattr(calls[0]['config'], 'is_causal', False))
         self.assertEqual(result.preview['visible'], [[True, False], [True, True]])
 
     @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
