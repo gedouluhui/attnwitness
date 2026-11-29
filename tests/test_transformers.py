@@ -94,6 +94,29 @@ class TransformersAdapterTests(unittest.TestCase):
         self.assertEqual(visible.status, 'VIOLATION')
         self.assertEqual(visible.findings[0].category, 'forbidden_edge')
 
+    def test_numpy_only_injected_none_respects_explicit_config_semantics(self):
+        code = '''
+import sys
+from types import SimpleNamespace
+sys.modules["transformers"] = None
+from attnwitness import Policy, Token
+from attnwitness.transformers_adapter import audit_transformers
+policy = Policy([Token("a", "s", 0), Token("b", "s", 1)])
+causal = audit_transformers(
+    policy, input_ids=[[1, 2]], pattern="causal",
+    config=SimpleNamespace(is_causal=False), mask_builder=lambda **kwargs: None,
+)
+bidirectional_policy = Policy(policy.tokens, mode="bidirectional")
+bidirectional = audit_transformers(
+    bidirectional_policy, input_ids=[[1, 2]], pattern="bidirectional",
+    config=SimpleNamespace(is_causal=True), mask_builder=lambda **kwargs: None,
+)
+assert causal.status == "VIOLATION", causal.status
+assert causal.preview["visible"] == [[True, True], [True, True]]
+assert bidirectional.status == "PASS", bidirectional.status
+'''
+        self.run_python(code)
+
     def test_invalid_inputs_fail_before_a_builder_runs(self):
         from attnwitness.transformers_adapter import audit_transformers
         calls = []
@@ -142,6 +165,57 @@ else:
     raise AssertionError("missing optional extra was accepted")
 '''
         self.run_python(code)
+
+    @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
+    def test_real_causal_builder_non_causal_config_cannot_pass_causal_policy(self):
+        import torch
+        from transformers import PreTrainedConfig
+        from transformers.masking_utils import create_causal_mask
+        from attnwitness.transformers_adapter import audit_transformers
+
+        config = PreTrainedConfig(attn_implementation='sdpa', is_causal=False)
+        embeds = torch.zeros((1, 2, 1))
+        attention_mask = torch.ones((1, 2), dtype=torch.int64)
+        self.assertIsNone(create_causal_mask(config=config, inputs_embeds=embeds,
+                                            attention_mask=attention_mask,
+                                            past_key_values=None))
+
+        result = audit_transformers(self.policy, input_ids=[[4, 5]], config=config)
+
+        self.assertEqual(result.status, 'VIOLATION')
+        self.assertEqual([(f.category, f.query_id, f.key_id) for f in result.findings],
+                         [('forbidden_edge', 'a', 'b')])
+        self.assertEqual(result.preview['visible'], [[True, True], [True, True]])
+
+    @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
+    def test_default_real_causal_builder_explicitly_requests_causal_behavior(self):
+        from unittest.mock import patch
+        from transformers.masking_utils import create_causal_mask
+        from attnwitness.transformers_adapter import audit_transformers
+
+        with patch('transformers.masking_utils.create_causal_mask', autospec=True,
+                   wraps=create_causal_mask) as builder:
+            result = audit_transformers(self.policy, input_ids=[[4, 5]])
+
+        self.assertEqual(result.status, 'PASS')
+        self.assertTrue(getattr(builder.call_args.kwargs['config'], 'is_causal', False))
+        self.assertEqual(result.preview['visible'], [[True, False], [True, True]])
+
+    @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
+    def test_real_bidirectional_builder_ignores_causal_config_for_implicit_mask(self):
+        from transformers import PreTrainedConfig
+        from attnwitness.transformers_adapter import audit_transformers
+
+        config = PreTrainedConfig(attn_implementation='sdpa', is_causal=True)
+        causal_result = audit_transformers(self.policy, input_ids=[[4, 5]],
+                                           pattern='bidirectional', config=config)
+        bidirectional_policy = Policy(self.policy.tokens, mode='bidirectional')
+        bidirectional_result = audit_transformers(bidirectional_policy, input_ids=[[4, 5]],
+                                                  pattern='bidirectional', config=config)
+
+        self.assertEqual(causal_result.status, 'VIOLATION')
+        self.assertEqual(bidirectional_result.status, 'PASS')
+        self.assertEqual(bidirectional_result.preview['visible'], [[True, True], [True, True]])
 
     @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
     def test_real_local_tokenizer_and_transformers_builder_run_offline(self):

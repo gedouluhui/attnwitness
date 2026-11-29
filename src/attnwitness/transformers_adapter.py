@@ -134,7 +134,9 @@ def audit_transformers(policy, *, tokenizer=None, messages=None, input_ids=None,
 
     ``mask_builder`` accepts the same keyword boundary for deterministic testing.
     Its return value is a dense CPU boolean/float mask, or ``None`` for an implicit
-    relation. The result is the existing :class:`AuditResult`, including evidence.
+    relation. An implicit causal relation follows ``config.is_causal`` (defaulting
+    to true when absent); the bidirectional builder always means full visibility.
+    The result is the existing :class:`AuditResult`, including evidence.
     """
     if pattern not in ('causal', 'bidirectional'):
         raise ContractError('pattern must be causal or bidirectional')
@@ -188,7 +190,8 @@ def audit_transformers(policy, *, tokenizer=None, messages=None, input_ids=None,
         except AttributeError as exc:
             raise ContractError('installed Transformers does not provide the requested mask builder') from exc
         if config is None:
-            config = transformers.PreTrainedConfig(attn_implementation='sdpa')
+            config = transformers.PreTrainedConfig(attn_implementation='sdpa',
+                                                   is_causal=pattern == 'causal')
         if inputs_embeds is None:
             inputs_embeds = torch.zeros((batch, length, 1), dtype=torch.float32)
         elif type(inputs_embeds) is np.ndarray:
@@ -216,5 +219,8 @@ def audit_transformers(policy, *, tokenizer=None, messages=None, input_ids=None,
     options.setdefault('batch_size', batch)
     options.setdefault('heads', 1)
     if mask is None and pattern == 'causal':
-        options.setdefault('is_causal', True)
+        # Transformers' causal builder delegates to bidirectional masking when
+        # config.is_causal is false; a missing attribute defaults to causal.
+        # The bidirectional builder always denotes full visibility instead.
+        options.setdefault('is_causal', bool(getattr(config, 'is_causal', True)))
     return audit(mask, policy, **options)

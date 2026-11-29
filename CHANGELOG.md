@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Audit real offline Transformers mask builders and derive implicit causal visibility from the actual builder configuration instead of the requested pattern name.
+
 ## 0.2.2 — 2026-11-28
 
 - Exercise Python 3.10/3.11/3.12 on Ubuntu and Windows with immutable Action pins and both distribution builds.
