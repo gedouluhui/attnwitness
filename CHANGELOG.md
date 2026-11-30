@@ -7,6 +7,10 @@
 
 ## Unreleased
 
+- Add a separate-process v03 benchmark for 256/512/1024-token relations across tile sizes 32/128/512, with median/p95 runtime, peak RSS, environment provenance, exact counters, retained finding witnesses, parent-bound launch identities and canonical result hashes.
+- Enforce verdict/count/witness equivalence across tiles and a documented 128 MiB per-child peak-RSS ceiling in the million-cell CI smoke; upload raw JSON and run the full matrix nightly and on manual dispatch.
+- Trigger CI on `v*` tags and include reproducible benchmark methodology plus recorded smoke evidence without changing the package version.
+
 ## 0.2.2 — 2026-11-28
 
 - Exercise Python 3.10/3.11/3.12 on Ubuntu and Windows with immutable Action pins and both distribution builds.

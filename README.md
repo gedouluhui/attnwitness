@@ -178,6 +178,25 @@ python -m build
 
 Tests include hand-calculated relations, actual torch calls, a NumPy-only fake Transformers builder, a real local-tokenizer/Transformers integration (skipped when the optional extra is unavailable), missing-data and allocation-order regressions, HTML injection checks, file fingerprint binding, public-demo byte consistency, and temporary-copy mutations that must reach named behavioral assertions. No live source is modified by mutation tests.
 
+### Reproducible tiled-audit benchmarks
+
+The v03 benchmark runs every sample in a fresh process and records child-only median/p95 audit runtime, OS peak RSS, hardware/software versions, exact counters, complete results and canonical SHA-256 result hashes. Parent-issued invocation IDs bind each result to its actual child launch without treating OS PID reuse as failure. Tile sizes 32/128/512 must preserve the verdict, exact counts, retained finding witnesses and invariant coverage; validation fails closed on missing or contradictory truth before publishing raw JSON.
+
+```sh
+# CI smoke: 512 tokens × 4 heads = 1,048,576 cells, 128 MiB per-child ceiling
+python scripts/benchmark.py --profile smoke --memory-ceiling-mib 128 \
+  --output benchmarks/v03/smoke.json
+
+# Nightly full matrix: 256/512/1024 tokens × 4 heads
+python scripts/benchmark.py --profile full --memory-ceiling-mib 128 \
+  --output benchmarks/v03/full.json
+
+python scripts/benchmark.py --validate benchmarks/v03/smoke.json \
+  --profile smoke --memory-ceiling-mib 128
+```
+
+The 128 MiB limit is process peak RSS, including interpreter/NumPy/input/result memory, not a total-memory or caller-allocation guarantee. CI runs the million-cell smoke on pushes, pull requests, manual dispatches and `v*` tags; full runs execute nightly at 03:17 UTC and on manual dispatch, with raw JSON uploaded as artifacts. See [benchmark methodology](benchmarks/v03/METHODOLOGY.md), [recorded smoke JSON](benchmarks/v03/smoke.json) and [recorded full JSON](benchmarks/v03/full.json) for measurement boundaries, exact fields and all three relation sizes.
+
 PyTorch executes masks; Transformers and Attention Gym already provide powerful constructors and backend adapters. AttnWitness adds a separately declared relation, concrete evidence and bounded reduction. It does not claim to invent masking or replace a well-tested constructor. See [SDPA](https://docs.pytorch.org/docs/stable/generated/torch.nn.functional.scaled_dot_product_attention.html), [Transformers mask handling](https://huggingface.co/docs/transformers/en/attention_interface), and [Attention Gym](https://meta-pytorch.org/attention-gym/masks/).
 
 ## License
