@@ -3,15 +3,16 @@ import contextlib
 import io
 import json
 import os
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
+
 import numpy as np
 import torch
-from attnwitness import MatrixContract, ContractError, audit
+
+from attnwitness import ContractError, MatrixContract, audit, cli
 from attnwitness.torch_adapter import audit_torch
-from attnwitness import cli
 
 
 class MergeTests(unittest.TestCase):

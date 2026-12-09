@@ -1,12 +1,12 @@
 """Named silent bugs must be caught by actual behavioral tests in copies."""
 import os
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 

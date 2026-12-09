@@ -1,7 +1,7 @@
 """Independent contracts for attention hard visibility."""
-from .contracts import Token, Policy, MatrixContract, ContractError
-from .audit import audit, AuditResult, Finding
-from .reduce import reduce_case, ReductionResult
+from .audit import AuditResult, Finding, audit
+from .contracts import ContractError, MatrixContract, Policy, Token
+from .reduce import ReductionResult, reduce_case
 
 __version__ = '0.2.3'
 __all__ = ['Token', 'Policy', 'MatrixContract', 'ContractError', 'audit', 'AuditResult', 'Finding',

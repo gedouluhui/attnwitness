@@ -1,7 +1,8 @@
 """Protected same-directory publication. Not a multi-file transaction."""
 import os
-from pathlib import Path
 import tempfile
+from pathlib import Path
+
 from .contracts import ContractError
 
 
@@ -39,7 +40,7 @@ Directory manipulation by a hostile concurrent actor is outside this contract.
     destinations = validate_outputs([p for p, _ in reports], inputs=inputs, force=force)
     staged = []
     try:
-        for destination, (_, text) in zip(destinations, reports):
+        for destination, (_, text) in zip(destinations, reports, strict=False):
             fd, name = tempfile.mkstemp(prefix='.attnwitness-', suffix='.tmp', dir=destination.parent)
             temporary = Path(name)
             staged.append((temporary, destination))

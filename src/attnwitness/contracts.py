@@ -1,5 +1,8 @@
 """User-owned visibility intent, independent of the mask being inspected."""
+from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import cast
+
 import numpy as np
 
 
@@ -51,8 +54,14 @@ class Policy:
         if type(self.require_nonempty) is not bool:
             raise ContractError('require_nonempty must be boolean')
         try:
-            tokens = tuple(self.tokens)
-            batches = (tokens,) if tokens and isinstance(tokens[0], Token) else tuple(tuple(b) for b in tokens)
+            # The caller may pass one token sequence or a batch of them; the runtime
+            # check below is what decides which, so the raw elements stay typed `object`.
+            raw: tuple[object, ...] = tuple(cast('Iterable[object]', self.tokens))
+            batches: tuple[tuple[Token, ...], ...]
+            if raw and isinstance(raw[0], Token):
+                batches = (cast('tuple[Token, ...]', raw),)
+            else:
+                batches = tuple(tuple(cast('Iterable[Token]', b)) for b in raw)
         except (TypeError, ValueError) as exc:
             raise ContractError('tokens must be a sequence or batch of token sequences') from exc
         if not batches or not batches[0]:
@@ -74,15 +83,24 @@ class Policy:
         object.__setattr__(self, 'tokens', batches)
 
     @property
+    def batches(self) -> tuple[tuple[Token, ...], ...]:
+        """The normalised batch of token sequences built by ``__post_init__``.
+
+        ``tokens`` accepts the caller's raw value and is replaced in place, so its
+        declared type stays ``object``; this view is what the internals use.
+        """
+        return cast('tuple[tuple[Token, ...], ...]', self.tokens)
+
+    @property
     def length(self):
-        return len(self.tokens[0])
+        return len(self.batches[0])
 
     def expand(self, batch_size, heads):
-        if len(self.tokens) != batch_size:
+        if len(self.batches) != batch_size:
             raise ContractError('one explicit token sequence per batch is required')
         cells = np.zeros((batch_size, 1, self.length, self.length), dtype=np.int8)
         required = np.zeros((batch_size, 1, self.length), dtype=bool)
-        for b, tokens in enumerate(self.tokens):
+        for b, tokens in enumerate(self.batches):
             for q, query in enumerate(tokens):
                 if not query.query_valid:
                     continue
@@ -98,7 +116,7 @@ class Policy:
                     cells[b, 0, q, k] = 1 if permit else -1
         return (np.broadcast_to(cells, (batch_size, heads, self.length, self.length)),
                 np.broadcast_to(required, (batch_size, heads, self.length)),
-                tuple(tuple(t.id for t in ts) for ts in self.tokens))
+                tuple(tuple(t.id for t in ts) for ts in self.batches))
 
 
 @dataclass(frozen=True)
@@ -113,7 +131,7 @@ class MatrixContract:
         try:
             if isinstance(self.token_ids, str):
                 raise TypeError('IDs must be a sequence of strings')
-            ids = tuple(self.token_ids)
+            ids: tuple[str, ...] = tuple(cast('Iterable[str]', self.token_ids))
         except TypeError as exc:
             raise ContractError('token_ids must be a sequence of strings') from exc
         if a.ndim not in (2, 4) or a.shape[-1] != a.shape[-2] or a.shape[-1] == 0:
@@ -126,14 +144,24 @@ class MatrixContract:
         object.__setattr__(self, 'token_ids', ids)
 
     @property
+    def matrix(self) -> 'np.ndarray':
+        """The validated cell array built by ``__post_init__``."""
+        return cast('np.ndarray', self.cells)
+
+    @property
+    def ids(self) -> tuple[str, ...]:
+        """The validated token identifiers built by ``__post_init__``."""
+        return cast('tuple[str, ...]', self.token_ids)
+
+    @property
     def length(self):
-        return self.cells.shape[-1]
+        return self.matrix.shape[-1]
 
     def expand(self, batch_size, heads):
-        if self.cells.dtype.kind not in 'iu':
+        if self.matrix.dtype.kind not in 'iu':
             raise ContractError('contract cells must be integers -1, 0, or 1')
         try:
-            cells = np.broadcast_to(self.cells, (batch_size, heads, self.length, self.length))
+            cells = np.broadcast_to(self.matrix, (batch_size, heads, self.length, self.length))
         except ValueError as exc:
             raise ContractError('contract cannot broadcast to the declared batch/head shape') from exc
         if not np.isin(cells, (-1, 0, 1)).all():

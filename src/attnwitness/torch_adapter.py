@@ -1,5 +1,6 @@
 """Optional, explicit CPU torch boundary; no hooks or tensor mutation."""
 import torch
+
 from .audit import audit
 from .contracts import ContractError, positive_int
 

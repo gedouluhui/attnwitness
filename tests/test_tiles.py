@@ -1,8 +1,10 @@
 """Independent scalar truth and bounded-allocation checks for exact tiled audits."""
 import unittest
 from unittest.mock import patch
+
 import numpy as np
-from attnwitness import Token, Policy, MatrixContract, ContractError, audit
+
+from attnwitness import ContractError, MatrixContract, Policy, Token, audit
 
 
 class TileTests(unittest.TestCase):
