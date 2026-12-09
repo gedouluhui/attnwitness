@@ -1,10 +1,11 @@
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,7 @@ class CliTests(unittest.TestCase):
     def test_fingerprint_binds_the_bytes_that_were_actually_loaded(self):
         import hashlib
         from unittest.mock import patch
+
         from attnwitness.cli import _load_mask
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / 'mask.npy'

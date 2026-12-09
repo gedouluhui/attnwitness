@@ -1,8 +1,10 @@
 import json
-from pathlib import Path
 import unittest
+from pathlib import Path
+
 import numpy as np
-from attnwitness import Token, Policy, MatrixContract, audit
+
+from attnwitness import MatrixContract, Policy, Token, audit
 from attnwitness.cli import demo
 from attnwitness.report import render_report
 

@@ -1,12 +1,14 @@
 """Optional Transformers builder integration, with a NumPy-only fake boundary."""
 import importlib.util
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
+
 import numpy as np
+
 from attnwitness import AuditResult, ContractError, Policy, Token
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -171,6 +173,7 @@ else:
         import torch
         from transformers import PreTrainedConfig
         from transformers.masking_utils import create_causal_mask
+
         from attnwitness.transformers_adapter import audit_transformers
 
         config = PreTrainedConfig(attn_implementation='sdpa', is_causal=False)
@@ -191,7 +194,9 @@ else:
     def test_default_real_causal_builder_explicitly_requests_causal_behavior(self):
         from functools import wraps
         from unittest.mock import patch
+
         from transformers.masking_utils import create_causal_mask
+
         from attnwitness.transformers_adapter import audit_transformers
 
         calls = []
@@ -210,6 +215,7 @@ else:
     @unittest.skipUnless(TRANSFORMERS_AVAILABLE, 'Transformers and PyTorch are not installed')
     def test_real_bidirectional_builder_ignores_causal_config_for_implicit_mask(self):
         from transformers import PreTrainedConfig
+
         from attnwitness.transformers_adapter import audit_transformers
 
         config = PreTrainedConfig(attn_implementation='sdpa', is_causal=True)
@@ -229,6 +235,7 @@ else:
         from tokenizers import Tokenizer, models, pre_tokenizers
         from transformers import AutoTokenizer, PreTrainedConfig
         from transformers.masking_utils import create_causal_mask
+
         from attnwitness.transformers_adapter import audit_transformers
 
         messages = [[{'role': 'user', 'content': 'hello'}],

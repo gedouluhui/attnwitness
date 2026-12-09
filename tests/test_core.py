@@ -1,8 +1,10 @@
 """Independent small contracts: polarity, bias, partial scope and identity errors."""
 import itertools
 import unittest
+
 import numpy as np
-from attnwitness import Token, Policy, MatrixContract, audit, ContractError
+
+from attnwitness import ContractError, MatrixContract, Policy, Token, audit
 
 
 class CoreTests(unittest.TestCase):

@@ -4,6 +4,7 @@ This is not code minimization or a sandbox. The builder and policy factory must
 be deterministic and preserve the meaning of stable IDs and logical positions.
 """
 from dataclasses import asdict, dataclass
+
 from .audit import AuditResult, audit
 from .contracts import ContractError, Token, positive_int
 

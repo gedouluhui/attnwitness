@@ -1,6 +1,6 @@
 """Offline evidence grid and original-coordinate witness panels; all labels escaped."""
-from html import escape
 import json
+from html import escape
 
 _CSS = """
 :root{color-scheme:light;--ink:#1b263b;--muted:#607089;--line:#d5deeb;--paper:#f7f9fc;--blue:#2e55cc;--red:#b2384a;--green:#166b59}
@@ -48,7 +48,7 @@ def _witness_panel(index, window, finding, total):
     ids_line += '.</p>'
     table = ['<table class="matrix witness-matrix"><thead><tr><th>query / key</th>']
     table.extend(f'<th scope="col" title="key {escape(str(ki))}"><span class="index">{escape(str(ki))}</span> '
-                 f'{escape(str(name))}</th>' for ki, name in zip(kidx, kids))
+                 f'{escape(str(name))}</th>' for ki, name in zip(kidx, kids, strict=False))
     table.append('</tr></thead><tbody>')
     for qi, allows_row in enumerate(visible):
         table.append(f'<tr><th scope="row" title="query {escape(str(qidx[qi] if qi < len(qidx) else qi))}">'

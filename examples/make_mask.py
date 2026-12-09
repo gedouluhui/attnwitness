@@ -1,5 +1,6 @@
 """Generate an original, two-token NPY example next to this script."""
 from pathlib import Path
+
 import numpy as np
 
 if __name__ == '__main__':
