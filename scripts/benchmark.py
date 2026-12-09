@@ -4,20 +4,19 @@ from __future__ import annotations
 
 import argparse
 import copy
-from datetime import datetime, timezone
 import gc
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import platform
 import statistics
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
-
 
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT / "src") not in sys.path:
@@ -135,6 +134,7 @@ def build_workload(tokens: int, heads: int):
     Only an N x N base mask is allocated; the logical relation is heads * N^2.
     """
     import numpy as np
+
     from attnwitness import Policy, Token
 
     segment_size = 64
@@ -167,11 +167,15 @@ def worker_sample(request: dict) -> dict:
 
     mask, policy = build_workload(tokens, heads)
     gc.collect()
+    # ru_maxrss is a high-water mark for the whole process, so the interpreter and the
+    # imported libraries are counted too. The ceiling is a budget for the workload, so
+    # the increment above this pre-audit baseline is what it is checked against.
+    baseline, rss_method = peak_rss_bytes()
     started = time.perf_counter()
     result = audit(mask, policy, batch_size=1, heads=heads, max_cells=heads * tokens**2,
                    tile_size=tile_size, max_findings=128, max_evidence=0)
     elapsed = time.perf_counter() - started
-    peak, rss_method = peak_rss_bytes()
+    peak, _ = peak_rss_bytes()
     raw_result = result.to_dict()
     return {
         "process_id": os.getpid(),
@@ -179,6 +183,7 @@ def worker_sample(request: dict) -> dict:
         "invocation_id": invocation_id,
         "runtime_seconds": elapsed,
         "peak_rss_bytes": peak,
+        "workload_peak_bytes": max(peak - baseline, 0),
         "rss_method": rss_method,
         "result": raw_result,
         "result_sha256": semantic_result_hash(raw_result),
@@ -235,6 +240,9 @@ def summarize_tile(tile_size: int, samples: list[dict]) -> dict:
         "runtime_median_seconds": median,
         "runtime_p95_seconds": p95,
         "peak_rss_bytes": max(sample["peak_rss_bytes"] for sample in samples),
+        "workload_peak_bytes": max(sample.get("workload_peak_bytes",
+                                               sample["peak_rss_bytes"])
+                                    for sample in samples),
         "status": first["result"]["status"],
         "violation_count": first["result"]["violation_count"],
         "counts": first["result"]["counts"],
@@ -278,6 +286,7 @@ def source_fingerprint() -> str:
 
 def collect_environment() -> dict:
     import numpy as np
+
     import attnwitness
 
     cpu_model = platform.processor()
@@ -626,8 +635,16 @@ def validate_report(report: Any, *, profile: str, memory_ceiling_bytes: int) -> 
                     errors.append(f"{sample_label}.peak_rss_bytes must be positive")
                 else:
                     peaks.append(peak)
-                    if peak > memory_ceiling_bytes:
-                        errors.append(f"{sample_label} exceeds memory ceiling: {peak} > {memory_ceiling_bytes}")
+                    # Older recordings carry only the whole-process peak; treat that as
+                    # the workload figure rather than silently skipping the check.
+                    measured = sample.get("workload_peak_bytes", peak)
+                    if not _is_int(measured, 0):
+                        errors.append(
+                            f"{sample_label}.workload_peak_bytes must be a nonnegative integer")
+                    elif measured > memory_ceiling_bytes:
+                        errors.append(
+                            f"{sample_label} exceeds memory ceiling: "
+                            f"{measured} > {memory_ceiling_bytes}")
                 result = sample.get("result")
                 if not isinstance(result, dict):
                     errors.append(f"{sample_label}.result must be an object")

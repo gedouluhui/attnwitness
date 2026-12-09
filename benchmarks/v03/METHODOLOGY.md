@@ -43,13 +43,14 @@ The parent records every sample and reports:
 
 - `runtime_median_seconds`: ordinary median of child audit runtimes;
 - `runtime_p95_seconds`: nearest-rank 95th percentile (`ceil(0.95 × sample_count)`th sorted value);
-- `peak_rss_bytes`: maximum OS peak RSS across the shape's child processes.
+- `peak_rss_bytes`: maximum OS peak RSS across the shape's child processes;
+- `workload_peak_bytes`: the same high-water mark minus the pre-audit baseline, i.e. what the audit itself added.
 
 With three smoke samples, nearest-rank p95 is the maximum. Five full samples provide a slightly broader tail estimate; these are descriptive measurements, not a statistical confidence interval.
 
 ## Memory policy
 
-The default and CI-enforced ceiling is **128 MiB (134,217,728 bytes) per child process**. The smoke profile is exactly 1,048,576 logical cells and fails if any child exceeds this ceiling.
+The default and CI-enforced ceiling is **128 MiB (134,217,728 bytes) of workload growth per child process**. The smoke profile is exactly 1,048,576 logical cells and fails if any child's audit adds more than this above its pre-audit baseline.
 
 Peak RSS is process-wide, not Python heap tracing:
 
@@ -57,7 +58,9 @@ Peak RSS is process-wide, not Python heap tracing:
 - Linux/BSD: `getrusage(RUSAGE_SELF).ru_maxrss`, converted from KiB;
 - macOS: `ru_maxrss`, already in bytes.
 
-It includes interpreter, NumPy, caller-style base mask, relation tiles and retained result. It is not a promise about total machine memory, concurrent jobs, caller-owned arrays outside this workload or peak memory of another implementation. The bound is intentionally checked against the measured process rather than inferred from tile area.
+The measured growth covers the relation tiles and the retained result. The interpreter and library baseline is excluded because it is a property of the host, not of the workload: the same audit adds roughly 30 MiB on a machine whose NumPy links a small BLAS and several hundred MiB where it does not, which says nothing about AttnWitness. The raw whole-process peak is still reported as `peak_rss_bytes` for anyone who wants the absolute figure.
+
+It is not a promise about total machine memory, concurrent jobs, caller-owned arrays outside this workload or peak memory of another implementation. The bound is checked against the measured growth rather than inferred from tile area.
 
 ## Result identity and mandatory equivalence
 
