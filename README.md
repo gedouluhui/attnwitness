@@ -1,6 +1,10 @@
 # AttnWitness
 
 [![Tests](https://github.com/gedouluhui/attnwitness/actions/workflows/ci.yml/badge.svg)](https://github.com/gedouluhui/attnwitness/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/tag/gedouluhui/attnwitness?label=release&sort=semver)](https://github.com/gedouluhui/attnwitness/releases)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/gedouluhui/attnwitness/blob/main/pyproject.toml)
+[![License](https://img.shields.io/github/license/gedouluhui/attnwitness)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/attnwitness/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/attnwitness)
 
 **Your mask runs. Does it express your attention contract?**
 

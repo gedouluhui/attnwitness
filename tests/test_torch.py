@@ -1,9 +1,11 @@
 """The auditor's interpretation must agree with actual CPU attention calls."""
 import unittest
+
 import numpy as np
 import torch
 import torch.nn.functional as F
-from attnwitness import Policy, Token, ContractError
+
+from attnwitness import ContractError, Policy, Token
 from attnwitness.torch_adapter import audit_torch
 
 

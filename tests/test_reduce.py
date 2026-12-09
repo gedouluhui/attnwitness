@@ -1,7 +1,9 @@
 """A reduced case must still reproduce and cannot overclaim global minimality."""
 import unittest
+
 import numpy as np
-from attnwitness import Token, Policy, ContractError
+
+from attnwitness import ContractError, Policy, Token
 from attnwitness.reduce import reduce_case
 
 
@@ -57,7 +59,8 @@ class ReductionTests(unittest.TestCase):
         def causal_builder(ts):
             candidates.append(tuple(ts))
             return np.tril(np.ones((len(ts), len(ts)), dtype=bool))
-        policy = lambda ts: Policy(ts, mode='prefix')
+        def policy(ts):
+            return Policy(ts, mode='prefix')
         r = reduce_case(tokens, causal_builder, policy, category='missing_edge')
         self.assertTrue(r.complete)
         self.assertEqual([t.id for t in r.tokens], ['p0', 'p1'])
@@ -76,7 +79,8 @@ class ReductionTests(unittest.TestCase):
         def causal_builder(ts):
             candidates.append(tuple(ts))
             return np.tril(np.ones((len(ts), len(ts)), dtype=bool))
-        policy = lambda ts: Policy(ts, mode='packed')
+        def policy(ts):
+            return Policy(ts, mode='packed')
         r = reduce_case(tokens, causal_builder, policy, category='forbidden_edge')
         self.assertTrue(r.complete)
         self.assertEqual(len(r.tokens), 2)

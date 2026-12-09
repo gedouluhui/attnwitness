@@ -5,13 +5,20 @@ import io
 import json
 import math
 from pathlib import Path
-import sys
+
 import numpy as np
-from .audit import (audit, bounded_int, TILE_SIZE_RANGE, MAX_EVIDENCE_RANGE,
-                    WINDOW_RADIUS_RANGE, MAX_FINDINGS_RANGE)
+
+from .audit import (
+    MAX_EVIDENCE_RANGE,
+    MAX_FINDINGS_RANGE,
+    TILE_SIZE_RANGE,
+    WINDOW_RADIUS_RANGE,
+    audit,
+    bounded_int,
+)
 from .contracts import ContractError, Policy, Token
+from .outputs import publish_reports, validate_outputs
 from .report import render_report
-from .outputs import validate_outputs, publish_reports
 
 
 def demo(case, **options):

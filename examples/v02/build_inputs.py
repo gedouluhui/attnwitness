@@ -1,6 +1,7 @@
 """Create the recorded v0.2 example inputs; refuses to replace existing files."""
 import json
 from pathlib import Path
+
 import numpy as np
 
 HERE = Path(__file__).resolve().parent

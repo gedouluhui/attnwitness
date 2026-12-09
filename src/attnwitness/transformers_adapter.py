@@ -6,8 +6,11 @@ be tested with the base installation alone.
 """
 import importlib
 import inspect
+from collections.abc import Mapping
 from pathlib import Path
+
 import numpy as np
+
 from .audit import audit
 from .contracts import ContractError, positive_int
 
@@ -100,6 +103,7 @@ def _template(value):
 
 
 def _call_builder(builder, config, inputs_embeds, attention_mask, position_ids):
+    parameters: Mapping[str, inspect.Parameter]
     try:
         parameters = inspect.signature(builder).parameters
     except (TypeError, ValueError):

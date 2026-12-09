@@ -1,5 +1,6 @@
 """Conservative hard-visibility semantics; finite biases are never hard masks."""
 import numpy as np
+
 from .contracts import ContractError, plain_array
 
 

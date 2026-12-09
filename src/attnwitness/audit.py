@@ -1,8 +1,10 @@
 """Exact tiled audit of declared relations, with bounded counterexample context."""
-from dataclasses import asdict, dataclass, field
 import heapq
+from dataclasses import asdict, dataclass, field
+
 import numpy as np
-from .contracts import ContractError, Policy, MatrixContract, positive_int
+
+from .contracts import ContractError, MatrixContract, Policy, positive_int
 from .tiles import ActualMask, ExpectedRelation
 
 
@@ -67,7 +69,9 @@ def audit(mask, policy, *, backend='sdpa', batch_size=1, heads=1, is_causal=Fals
     actual = ActualMask(mask, key_padding_mask, backend, batch_size, heads, length, is_causal)
     categories = ('forbidden_edge', 'missing_edge', 'empty_query')
     counts = dict.fromkeys(categories, 0)
-    heaps = {category: [] for category in categories}
+    heaps: dict[str, list[tuple[int, int, int, int, int]]] = {
+        category: [] for category in categories
+    }
     constrained = nonempty_count = largest_tile = 0
 
     def retain(category, index, b, h, q, k):
@@ -112,7 +116,7 @@ def audit(mask, policy, *, backend='sdpa', batch_size=1, heads=1, is_causal=Fals
             for q in np.flatnonzero(empty)[:max_findings]:
                 q = int(q)
                 retain('empty_query', (b * heads + h) * length + q, b, h, q, None)
-    findings = []
+    findings: list[Finding] = []
     for category in categories:
         for _, b, h, q, k in sorted(heaps[category], key=lambda item: -item[0]):
             if len(findings) >= max_findings:

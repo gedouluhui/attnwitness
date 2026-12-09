@@ -1,7 +1,8 @@
 """Shape-only validation and tile-local actual/expected relations."""
 import numpy as np
+
 from . import masks
-from .contracts import ContractError, Policy, MatrixContract, plain_array
+from .contracts import ContractError, MatrixContract, Policy, plain_array
 
 
 class ActualMask:
@@ -75,24 +76,24 @@ class ExpectedRelation:
         self.policy, self.length = policy, policy.length
         self.matrix = None
         if isinstance(policy, Policy):
-            if len(policy.tokens) != batches:
+            if len(policy.batches) != batches:
                 raise ContractError('one explicit token sequence per batch is required')
-            self.ids = tuple(tuple(t.id for t in row) for row in policy.tokens)
+            self.ids = tuple(tuple(t.id for t in row) for row in policy.batches)
             self.rows = []
-            for row in policy.tokens:
+            for row in policy.batches:
                 self.rows.append({'position': np.array([t.position for t in row], dtype=object),
                                   'segment': np.array([t.segment for t in row], dtype=object),
                                   'prefix': np.array([t.prefix for t in row]),
                                   'query': np.array([t.query_valid for t in row]),
                                   'key': np.array([t.key_valid for t in row])})
         elif isinstance(policy, MatrixContract):
-            if policy.cells.dtype.kind not in 'iu':
+            if policy.matrix.dtype.kind not in 'iu':
                 raise ContractError('contract cells must be integers -1,0,1')
             try:
-                self.matrix = np.broadcast_to(policy.cells, (batches, heads, self.length, self.length))
+                self.matrix = np.broadcast_to(policy.matrix, (batches, heads, self.length, self.length))
             except ValueError as exc:
                 raise ContractError('contract cannot broadcast to the declared batch/head shape') from exc
-            self.ids = tuple(policy.token_ids for _ in range(batches))
+            self.ids = tuple(policy.ids for _ in range(batches))
         else:
             raise ContractError('unsupported relation contract')
 
