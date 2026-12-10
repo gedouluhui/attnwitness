@@ -29,6 +29,22 @@ class CliTests(unittest.TestCase):
                     self.assertEqual(data['status'], status)
                     self.assertIn('AttnWitness', (Path(d) / (case + '.html')).read_text(encoding='utf-8'))
 
+    def test_summary_states_the_verdict_and_the_first_witness(self):
+        passed = self.call('demo', '--case', 'causal', '--summary')
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertTrue(passed.stdout.startswith('PASS: 0 violation(s)'), passed.stdout)
+        self.assertIn('checked 4/4 cells', passed.stdout)
+
+        failed = self.call('demo', '--case', 'float-mask', '--summary')
+        self.assertEqual(failed.returncode, 1, failed.stderr)
+        self.assertTrue(failed.stdout.startswith('VIOLATION: 1 violation(s)'), failed.stdout)
+        self.assertIn('forbidden_edge', failed.stdout)
+        self.assertIn('query=first key=second', failed.stdout)
+
+        # The summary is a view, not a replacement: the JSON report is still on stdout.
+        full = self.call('demo', '--case', 'float-mask')
+        self.assertEqual(json.loads(full.stdout)['status'], 'VIOLATION')
+
     def test_explicit_json_contract_and_npy_mask_are_audited(self):
         with tempfile.TemporaryDirectory() as d:
             spec = Path(d) / 'spec.json'; mask = Path(d) / 'mask.npy'
