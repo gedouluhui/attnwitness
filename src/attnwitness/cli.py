@@ -137,7 +137,14 @@ def _summary(result):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='Audit declared attention visibility, offline.')
+    parser = argparse.ArgumentParser(
+        prog='attnwitness',
+        description='Audit declared attention visibility, offline.',
+        epilog=('examples:\n'
+                '  attnwitness demo --case causal --summary\n'
+                '  attnwitness demo --case float-mask --summary    # exits 1 and names the edge\n'
+                '  attnwitness check contract.json mask.npy --html report.html\n'),
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
     demo_parser = sub.add_parser('demo', help='run a bundled correct or broken attention case')
     demo_parser.add_argument('--case', choices=['causal', 'float-mask', 'packed', 'prefix'], default='float-mask')
