@@ -29,6 +29,19 @@ class CliTests(unittest.TestCase):
                     self.assertEqual(data['status'], status)
                     self.assertIn('AttnWitness', (Path(d) / (case + '.html')).read_text(encoding='utf-8'))
 
+    def test_help_names_the_tool_and_shows_a_runnable_example(self):
+        result = self.call('--help')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        # argparse would otherwise print the module path when run with -m.
+        self.assertIn('usage: attnwitness', result.stdout)
+        self.assertNotIn('__main__.py', result.stdout)
+        self.assertIn('examples:', result.stdout)
+        example = next(line.strip() for line in result.stdout.splitlines()
+                       if line.strip().startswith('attnwitness demo'))
+        parts = [part for part in example.split()[1:] if not part.startswith('#')]
+        ran = self.call(*parts)
+        self.assertEqual(ran.returncode, 0, ran.stderr)
+
     def test_summary_states_the_verdict_and_the_first_witness(self):
         passed = self.call('demo', '--case', 'causal', '--summary')
         self.assertEqual(passed.returncode, 0, passed.stderr)
