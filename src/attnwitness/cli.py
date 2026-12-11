@@ -110,6 +110,32 @@ def _outputs(args, inputs=()):
     validate_outputs([p for p in (args.json, args.html) if p], inputs=inputs, force=args.force)
 
 
+def _summary(result):
+    """A verdict a human can read, instead of one long JSON line.
+
+    The report is the product and stays on stdout unchanged; this view names the status,
+    the violation count and the first witness, which is what a reader acts on.
+    """
+    counts = result.get('counts') or {}
+    parts = [f"{result.get('status')}: {result.get('violation_count', 0)} violation(s)"]
+    if any(counts.values()):
+        parts.append('  ' + ', '.join(f"{k}={v}" for k, v in sorted(counts.items()) if v))
+    findings = result.get('findings') or []
+    if findings:
+        first = findings[0]
+        parts.append('  first: {category} batch={batch} head={head} '
+                     'query={query_id} key={key_id}'.format(
+                         category=first.get('category'), batch=first.get('batch'),
+                         head=first.get('head'), query_id=first.get('query_id'),
+                         key_id=first.get('key_id')))
+    coverage = result.get('coverage') or {}
+    if coverage:
+        parts.append('  checked {checked}/{total} cells, backend {backend}, sampling {sampling}'.format(
+            checked=coverage.get('checked_cells'), total=coverage.get('total_cells'),
+            backend=coverage.get('backend'), sampling=coverage.get('sampling')))
+    return '\n'.join(parts)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description='Audit declared attention visibility, offline.')
     sub = parser.add_subparsers(dest='command', required=True)
@@ -122,6 +148,8 @@ def main(argv=None):
     for command in (demo_parser, check):
         command.add_argument('--json'); command.add_argument('--html')
         command.add_argument('--force', action='store_true')
+        command.add_argument('--summary', action='store_true',
+                             help='print a short verdict instead of the one-line JSON report')
         command.add_argument('--tile-size', type=int, default=128)
         command.add_argument('--max-evidence', type=int, default=16)
         command.add_argument('--window-radius', type=int, default=3)
@@ -152,7 +180,7 @@ def main(argv=None):
         if args.html:
             reports.append((args.html, render_report(result)))
         publish_reports(reports, inputs=inputs, force=args.force)
-        print(json.dumps(result, ensure_ascii=True, allow_nan=False))
+        print(_summary(result) if args.summary else json.dumps(result, ensure_ascii=True, allow_nan=False))
         return 0 if result['status'] == 'PASS' else 1
     except (ContractError, OSError, ValueError, TypeError, UnicodeError) as exc:
         print(json.dumps({'schema_version': 1, 'status': 'ERROR', 'error': str(exc)}, ensure_ascii=True))

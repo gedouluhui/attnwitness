@@ -1,5 +1,6 @@
 include README.md README.zh-CN.md LICENSE CONTRIBUTING.md CHANGELOG.md SECURITY.md CODE_OF_CONDUCT.md
 include docs/VALIDATION.md docs/validation-v0.2.2.md docs/example-report.json docs/index.html
+recursive-include docs/assets *.svg *.txt
 include scripts/check_docs.py
 include scripts/benchmark.py
 recursive-include benchmarks *.md *.json

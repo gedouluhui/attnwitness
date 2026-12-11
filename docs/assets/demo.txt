@@ -1,0 +1,12 @@
+$ python -m attnwitness demo --case causal --summary
+PASS: 0 violation(s)
+  checked 4/4 cells, backend sdpa, sampling False
+# exit 0: the causal mask matches its declared contract
+
+$ python -m attnwitness demo --case float-mask --summary
+VIOLATION: 1 violation(s)
+  forbidden_edge=1
+  first: forbidden_edge batch=0 head=0 query=first key=second
+  checked 4/4 cells, backend sdpa, sampling False
+# exit 1: one forbidden edge is visible between two tokens
+
