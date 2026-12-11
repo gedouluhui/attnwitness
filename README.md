@@ -6,12 +6,11 @@
 [![License](https://img.shields.io/github/license/gedouluhui/attnwitness)](LICENSE)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/attnwitness/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/attnwitness)
 
+**Your mask runs. Does it express your attention contract?**
 
 ![Recorded terminal session](docs/assets/demo.svg)
 
 *Four bundled cases declare a visibility contract and then audit the mask that is actually built. A causal mask matches; a float mask admits one forbidden edge, and the summary names the query and key that can see each other. Paths shortened; every other character is the recorded output. Raw transcript: [docs/assets/demo.txt](docs/assets/demo.txt).*
-
-**Your mask runs. Does it express your attention contract?**
 
 AttnWitness checks an actual attention mask against separately declared token visibility. It returns concrete query–key witnesses, an offline interactive evidence grid, and a bounded counterexample reducer.
 
